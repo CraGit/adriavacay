@@ -100,7 +100,6 @@
     "discount": "Rabatt",
     "safety-deposit": "Kaution (rückerstattbar)",
     "safety-deposit-at-checkin": "Zahlbar bei Check-in",
-    "bank-discount-label": "Banküberweisungsrabatt ({percent}%)",
     "close": "Schließen",
     "pay-with-stripe": "Mit Karte zahlen",
     "confirm-bank": "Banküberweisung bestätigen",
@@ -111,7 +110,6 @@
     "amount-due": "Jetzt zahlen ({percent}%)",
     "deposit-hint-30": "Check-in in mehr als 30 Tagen — 30 % der Aufenthaltskosten sind jetzt fällig. Der Rest wird später gezahlt.",
     "deposit-hint-100": "Check-in innerhalb von 30 Tagen — die gesamten Aufenthaltskosten sind jetzt fällig.",
-    "bank-discount-hint": "Inklusive 2 % Rabatt bei Banküberweisung.",
     "submitting": "Bitte warten…",
     "error-generic": "Etwas ist schiefgelaufen. Bitte erneut versuchen."
   },

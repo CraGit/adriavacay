@@ -146,18 +146,6 @@ export default function BookingModal({
                     </li>
                   </>
                 ) : null}
-                {quote.bankDiscountPercent > 0 ? (
-                  <li className="flex justify-between items-baseline gap-4">
-                    <span className="text-slate-500">
-                      {t("bank-discount-label", {
-                        percent: quote.bankDiscountPercent,
-                      })}
-                    </span>
-                    <span className="font-medium">
-                      −{currency(quote.subtotal - quote.total)}
-                    </span>
-                  </li>
-                ) : null}
                 <li className="flex justify-between items-baseline gap-4 pt-1.5 mt-0.5 border-t border-slate-200">
                   <span className="text-slate-700 font-medium">
                     {t("stay-total")}
@@ -180,15 +168,6 @@ export default function BookingModal({
                       <li>
                         <p className="text-xs text-slate-500">
                           {t("deposit-hint-30")}
-                          {quote.bankDiscountPercent > 0
-                            ? ` ${t("bank-discount-hint")}`
-                            : null}
-                        </p>
-                      </li>
-                    ) : quote.bankDiscountPercent > 0 ? (
-                      <li>
-                        <p className="text-xs text-slate-500">
-                          {t("bank-discount-hint")}
                         </p>
                       </li>
                     ) : null}

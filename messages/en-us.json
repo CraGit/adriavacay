@@ -100,7 +100,6 @@
     "discount": "Discount",
     "safety-deposit": "Safety deposit (refundable)",
     "safety-deposit-at-checkin": "Paid at check-in",
-    "bank-discount-label": "Bank transfer discount ({percent}%)",
     "close": "Close",
     "pay-with-stripe": "Pay with card",
     "confirm-bank": "Confirm bank transfer booking",
@@ -111,7 +110,6 @@
     "amount-due": "Pay now ({percent}%)",
     "deposit-hint-30": "Check-in is more than 30 days away — 30% of the stay cost is due now. The rest is paid later.",
     "deposit-hint-100": "Check-in is within 30 days — the full stay cost is due now.",
-    "bank-discount-hint": "Includes 2% bank transfer discount.",
     "submitting": "Please wait…",
     "error-generic": "Something went wrong. Please try again."
   },

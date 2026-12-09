@@ -2,11 +2,7 @@
  * Server-only booking quote helpers.
  */
 
-import {
-  applyBankTransferDiscount,
-  BANK_TRANSFER_DISCOUNT_PERCENT,
-  calculateDeposit,
-} from "@/lib/deposit";
+import { calculateDeposit } from "@/lib/deposit";
 import {
   fetchMyRentDays,
   createRent,
@@ -52,8 +48,7 @@ export async function loadAccommodationForBooking(uid, locale = "en-us") {
 
 /**
  * Compute stay total and deposit. Prefers MyRent when myRentID is set.
- * When paymentMethod is bank / bank_transfer, applies an extra 2% off the
- * stay subtotal before calculating the 30%/100% amount due.
+ * Stay discounts (e.g. Prismic) are applied; no payment-method surcharge/discount.
  */
 export async function computeBookingQuote({
   uid,
@@ -61,7 +56,6 @@ export async function computeBookingQuote({
   dateFrom,
   dateTo,
   guests,
-  paymentMethod,
 }) {
   const loaded = await loadAccommodationForBooking(uid, locale);
   if (!loaded) {
@@ -108,11 +102,7 @@ export async function computeBookingQuote({
     throw new Error("Unable to calculate price for the selected dates");
   }
 
-  const isBank =
-    paymentMethod === "bank" || paymentMethod === "bank_transfer";
-  const bankDiscountPercent = isBank ? BANK_TRANSFER_DISCOUNT_PERCENT : 0;
-  const total = isBank ? applyBankTransferDiscount(subtotal) : subtotal;
-
+  const total = subtotal;
   const deposit = calculateDeposit(total, dateFrom);
   const nights = Math.max(
     0,
@@ -124,7 +114,6 @@ export async function computeBookingQuote({
     myRentId: myRentId && Number.isInteger(myRentId) ? myRentId : null,
     subtotal,
     total,
-    bankDiscountPercent,
     amountDue: deposit.amountDue,
     percent: deposit.percent,
     daysUntilCheckIn: deposit.daysUntilCheckIn,
@@ -155,23 +144,13 @@ export async function createUnpaidMyRentHold({
     );
   }
 
-  const noteParts = [
+  const note = [
     "Source: AdriaVacay website",
     `Payment method: ${paymentMethod}`,
     `Locale: ${locale}`,
-  ];
-  if (quote.bankDiscountPercent > 0) {
-    noteParts.push(
-      `Subtotal: EUR ${quote.subtotal}`,
-      `Bank discount ${quote.bankDiscountPercent}%: EUR ${quote.total}`
-    );
-  } else {
-    noteParts.push(`Stay total: EUR ${quote.total}`);
-  }
-  noteParts.push(
-    `Amount due now (${quote.percent}%): EUR ${quote.amountDue}`
-  );
-  const note = noteParts.join(" | ");
+    `Stay total: EUR ${quote.total}`,
+    `Amount due now (${quote.percent}%): EUR ${quote.amountDue}`,
+  ].join(" | ");
 
   return createRent({
     objectId: quote.myRentId,

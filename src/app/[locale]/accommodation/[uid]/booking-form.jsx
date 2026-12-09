@@ -9,11 +9,7 @@ import {
   createStripeCheckoutBooking,
   submitInquiry,
 } from "@/actions/booking";
-import {
-  applyBankTransferDiscount,
-  BANK_TRANSFER_DISCOUNT_PERCENT,
-  calculateDeposit,
-} from "@/lib/deposit";
+import { calculateDeposit } from "@/lib/deposit";
 import {
   myRentCalculatePrice,
   myRentCalculatePriceWithDiscount,
@@ -79,24 +75,17 @@ export default function BookingForm({
 
     if (subtotal <= 0) return null;
 
-    const bankDiscountApplied = paymentMethod === "bank";
-    const discountedTotal = bankDiscountApplied
-      ? applyBankTransferDiscount(subtotal)
-      : subtotal;
-    const depositCalc = calculateDeposit(discountedTotal, from);
+    const depositCalc = calculateDeposit(subtotal, from);
     const nights = differenceInCalendarDays(to, from);
 
     return {
       subtotalBeforeDiscount,
       subtotal,
-      total: discountedTotal,
-      bankDiscountPercent: bankDiscountApplied
-        ? BANK_TRANSFER_DISCOUNT_PERCENT
-        : 0,
+      total: subtotal,
       ...depositCalc,
       nights,
     };
-  }, [query.dateRange, myRentDays, priceRanges, discounts, paymentMethod]);
+  }, [query.dateRange, myRentDays, priceRanges, discounts]);
 
   const buildFormData = useCallback(() => {
     const formData = new FormData();

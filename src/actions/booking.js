@@ -189,7 +189,6 @@ export async function createBankTransferBooking(
       dateFrom: data.dateFrom,
       dateTo: data.dateTo,
       guests: data.guests,
-      paymentMethod: "bank",
     });
     hold = await createUnpaidMyRentHold({
       quote,
@@ -213,30 +212,13 @@ export async function createBankTransferBooking(
     ? `${bank.prefix}${hold.erpId}`
     : hold.erpId;
 
-  const pricingRows =
-    quote.bankDiscountPercent > 0
-      ? [
-          { label: "Stay subtotal", value: `EUR ${quote.subtotal}` },
-          {
-            label: `Bank transfer discount (${quote.bankDiscountPercent}%)`,
-            value: "included",
-          },
-          {
-            label: "Stay total after discount",
-            value: `EUR ${quote.total}`,
-          },
-          {
-            label: `Amount due now (${quote.percent}%)`,
-            value: `EUR ${quote.amountDue}`,
-          },
-        ]
-      : [
-          { label: "Stay total", value: `EUR ${quote.total}` },
-          {
-            label: `Amount due now (${quote.percent}%)`,
-            value: `EUR ${quote.amountDue}`,
-          },
-        ];
+  const pricingRows = [
+    { label: "Stay total", value: `EUR ${quote.total}` },
+    {
+      label: `Amount due now (${quote.percent}%)`,
+      value: `EUR ${quote.amountDue}`,
+    },
+  ];
 
   const pricingLines = pricingRows
     .map((row) => `${row.label}: ${row.value}`)
