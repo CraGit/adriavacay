@@ -5,7 +5,8 @@
  *
  * Prices, free search, and write routes require a token from auth.my-rent.net
  * (≈1h lifetime), sent as the `token` header. Tokens are cached in-memory with
- * a safety buffer and retried once on 401.
+ * a safety buffer, coalesced in-flight generation (avoids serverless stampede),
+ * and retried once on 401.
  */
 
 import { cache } from "react";
@@ -21,6 +22,9 @@ const TOKEN_TTL_MS = 45 * 60 * 1000;
 /** @type {{ token: string, expiresAt: number } | null} */
 let cachedToken = null;
 
+/** @type {Promise<string> | null} */
+let tokenInflight = null;
+
 function getBaseHeaders() {
   return {
     accept: "application/json",
@@ -34,16 +38,7 @@ function invalidateMyRentToken() {
   cachedToken = null;
 }
 
-/**
- * Generate (and cache ~45min) MyRent API token for write operations.
- * Auth generate requires user_guid + Authorization headers (see MyRent docs).
- */
-export async function getMyRentToken({ force = false } = {}) {
-  const now = Date.now();
-  if (!force && cachedToken && cachedToken.expiresAt > now) {
-    return cachedToken.token;
-  }
-
+async function generateMyRentToken() {
   const userGuid = process.env.MYRENT_USER_GUID;
   const authHeader = process.env.MYRENT_API_AUTH;
   const userId = process.env.MYRENT_USER_ID;
@@ -89,9 +84,58 @@ export async function getMyRentToken({ force = false } = {}) {
 
   cachedToken = {
     token,
-    expiresAt: now + TOKEN_TTL_MS,
+    expiresAt: Date.now() + TOKEN_TTL_MS,
   };
   return token;
+}
+
+/**
+ * Generate (and cache ~45min) MyRent API token.
+ * Concurrent callers share one in-flight auth/generate to avoid token stampedes
+ * on serverless (MyRent often invalidates older tokens when a new one is issued).
+ */
+export async function getMyRentToken({ force = false } = {}) {
+  const now = Date.now();
+  if (!force && cachedToken && cachedToken.expiresAt > now) {
+    return cachedToken.token;
+  }
+
+  if (!force && tokenInflight) {
+    return tokenInflight;
+  }
+
+  // force: wait for any in-flight generate, then mint a new token.
+  if (force && tokenInflight) {
+    try {
+      await tokenInflight;
+    } catch {
+      // ignore — regenerate below
+    }
+  }
+
+  if (!force && cachedToken && cachedToken.expiresAt > Date.now()) {
+    return cachedToken.token;
+  }
+
+  if (!force && tokenInflight) {
+    return tokenInflight;
+  }
+
+  if (force) {
+    cachedToken = null;
+  }
+
+  if (tokenInflight) {
+    return tokenInflight;
+  }
+
+  const pending = generateMyRentToken().finally(() => {
+    if (tokenInflight === pending) {
+      tokenInflight = null;
+    }
+  });
+  tokenInflight = pending;
+  return pending;
 }
 
 async function getWriteHeaders({ forceToken = false } = {}) {
@@ -298,7 +342,7 @@ export async function fetchMyRentFreeProperties({ from, to, guests }) {
     cache: "no-store",
   });
 
-  if (res.status === 401) {
+  if (res.status === 401 || res.status === 403) {
     invalidateMyRentToken();
     headers.token = await getMyRentToken({ force: true });
     res = await fetch(`${MYRENT_API_BASE}/user/free`, {

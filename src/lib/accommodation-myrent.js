@@ -2,6 +2,9 @@
  * Attach MyRent calendar (or iCal fallback) to a Prismic accommodation.
  * On MyRent prices failure, still returns the accommodation with myRentId set
  * so dated search can match via POST /user/free.
+ *
+ * Token generation is coalesced in getMyRentToken — safe to fetch many
+ * properties in parallel without auth stampedes.
  */
 
 import {
