@@ -3,8 +3,9 @@
  * Contains API fetching and reservation write APIs. Do not import from client components.
  * Client-safe utility functions live in @/lib/myrent-utils.
  *
- * Write routes require a token from auth.my-rent.net (≈1h lifetime), sent as the `token` header.
- * Tokens are cached in-memory with a safety buffer and retried once on 401.
+ * Prices, free search, and write routes require a token from auth.my-rent.net
+ * (≈1h lifetime), sent as the `token` header. Tokens are cached in-memory with
+ * a safety buffer and retried once on 401.
  */
 
 import { cache } from "react";
@@ -216,21 +217,20 @@ async function fetchMyRentPricesResponse(id, headers) {
 async function fetchMyRentDaysUncached(myRentId) {
   const id = assertPositiveIntId(myRentId);
 
-  if (!hasMyRentReadCredentials()) {
+  if (!hasMyRentReadCredentials() || !hasMyRentWriteCredentials()) {
     throw new MyRentPricesError(403, id);
   }
 
   return withMyRentPricesSlot(async () => {
-    let res = await fetchMyRentPricesResponse(id, getBaseHeaders());
+    // Prices always require a token (same as /user/free and rent writes).
+    let res = await fetchMyRentPricesResponse(id, await getWriteHeaders());
 
-    // Some accounts require the write token for prices too; retry once on 401/403.
-    if ((res.status === 401 || res.status === 403) && hasMyRentWriteCredentials()) {
-      try {
-        const authedHeaders = await getWriteHeaders();
-        res = await fetchMyRentPricesResponse(id, authedHeaders);
-      } catch {
-        // Keep the original response if token generation fails.
-      }
+    if (res.status === 401) {
+      invalidateMyRentToken();
+      res = await fetchMyRentPricesResponse(
+        id,
+        await getWriteHeaders({ forceToken: true })
+      );
     }
 
     if (res.status === 403 || res.status === 404) {
