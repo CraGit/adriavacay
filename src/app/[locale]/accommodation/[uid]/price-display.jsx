@@ -5,10 +5,7 @@ import { differenceInCalendarDays } from "date-fns";
 import { useTranslations } from "next-intl";
 
 import { calculateDeposit } from "@/lib/deposit";
-import {
-  myRentCalculatePrice,
-  myRentCalculatePriceWithDiscount,
-} from "@/lib/myrent-utils";
+import { myRentCalculatePrice } from "@/lib/myrent-utils";
 import {
   calculateTotalPrice,
   calculateTotalPriceWithDiscount,
@@ -33,13 +30,9 @@ function computeStayTotals({
 
   if (myRentDays !== undefined) {
     if (!myRentDays) return { unavailable: true };
+    // MyRent nightly prices are the final stay total — no Prismic overlay.
     basePrice = myRentCalculatePrice(myRentDays, from, to);
-    priceWithDiscount = myRentCalculatePriceWithDiscount(
-      myRentDays,
-      discounts,
-      from,
-      to
-    );
+    priceWithDiscount = basePrice;
   } else {
     if (!hasSufficientPricingData(prices)) return { unavailable: true };
     basePrice = calculateTotalPrice(prices, from, to);

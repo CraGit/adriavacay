@@ -10,10 +10,7 @@ import {
   submitInquiry,
 } from "@/actions/booking";
 import { calculateDeposit } from "@/lib/deposit";
-import {
-  myRentCalculatePrice,
-  myRentCalculatePriceWithDiscount,
-} from "@/lib/myrent-utils";
+import { myRentCalculatePrice } from "@/lib/myrent-utils";
 import {
   calculateTotalPrice,
   calculateTotalPriceWithDiscount,
@@ -54,14 +51,9 @@ export default function BookingForm({
     let subtotal = 0;
 
     if (myRentDays) {
+      // MyRent nightly prices are the final stay total — no Prismic overlay.
       subtotalBeforeDiscount = myRentCalculatePrice(myRentDays, from, to);
-      subtotal = myRentCalculatePriceWithDiscount(
-        myRentDays,
-        discounts,
-        from,
-        to
-      );
-      if (subtotal <= 0) subtotal = subtotalBeforeDiscount;
+      subtotal = subtotalBeforeDiscount;
     } else if (priceRanges?.length) {
       subtotalBeforeDiscount = calculateTotalPrice(priceRanges, from, to);
       subtotal = calculateTotalPriceWithDiscount(

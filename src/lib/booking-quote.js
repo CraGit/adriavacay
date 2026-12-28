@@ -9,7 +9,6 @@ import {
 } from "@/lib/myrent";
 import {
   myRentCalculatePrice,
-  myRentCalculatePriceWithDiscount,
   myRentIsEndDateValid,
 } from "@/lib/myrent-utils";
 import { formatStayDateISO } from "@/lib/stay-dates";
@@ -48,7 +47,8 @@ export async function loadAccommodationForBooking(uid, locale = "en-us") {
 
 /**
  * Compute stay total and deposit. Prefers MyRent when myRentID is set.
- * Stay discounts (e.g. Prismic) are applied; no payment-method surcharge/discount.
+ * MyRent nightly prices are the final stay total (no Prismic discount overlay).
+ * Prismic pricing + discounts apply only when the property is not on MyRent.
  */
 export async function computeBookingQuote({
   uid,
@@ -75,15 +75,7 @@ export async function computeBookingQuote({
     if (!myRentIsEndDateValid(dateFrom, dateTo, myRentDays)) {
       throw new Error("Selected dates are not available");
     }
-    subtotal = myRentCalculatePriceWithDiscount(
-      myRentDays,
-      pageEn.data.discounts || page.data.discounts || [],
-      dateFrom,
-      dateTo
-    );
-    if (subtotal <= 0) {
-      subtotal = myRentCalculatePrice(myRentDays, dateFrom, dateTo);
-    }
+    subtotal = myRentCalculatePrice(myRentDays, dateFrom, dateTo);
   } else {
     const pricing = pageEn.data.pricing || page.data.pricing || [];
     const discounts = pageEn.data.discounts || page.data.discounts || [];
